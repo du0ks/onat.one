@@ -10,10 +10,12 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
+  noindex?: boolean;
 }
 
 const {
   title,
+  noindex = false,
   description = "Duhan Onat Karadayı, Technical Solutions Lead and Statistician based in Prague. Statistical modeling, machine learning, and full-stack and AI agentic engineering work.",
 } = Astro.props;
 
@@ -26,6 +28,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content={description}>
+  {noindex && <meta name="robots" content="noindex">}
   <link rel="canonical" href={canonicalURL}>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="alternate icon" href="/favicon.ico">

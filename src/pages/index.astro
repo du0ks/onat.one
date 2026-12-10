@@ -1,22 +1,1032 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import Hero from '../components/Hero.astro';
-import SelectedWork from '../components/SelectedWork.astro';
-import Experience from '../components/Experience.astro';
-import Skills from '../components/Skills.astro';
-import Education from '../components/Education.astro';
-import Contact from '../components/Contact.astro';
-import Footer from '../components/Footer.astro';
+// Homepage: minimal one-column CV with a small hand-drawn character
+// that walks along the page and interacts with it.
+import '@fontsource/geist-sans/400.css';
+import '@fontsource/geist-sans/500.css';
+
+const work = [
+  { t: 'İnovakademi', d: 'Technical Solutions Lead', m: '2026 – Present' },
+  { t: 'SATSO GreenSHIFT', d: 'a learning platform I shipped solo, server to deploy', sub: true, href: 'https://greenshift-test.satso.org.tr' },
+  { t: 'Cordelia', d: 'the AI module of a clinic patient-data platform', sub: true },
+  { t: 'The Globby', d: 'Full-Stack Developer & Data Scientist', m: '2025 – 2026', href: 'https://theglobby.com' },
+  { t: 'Presidency of Türkiye', d: 'Data Science Intern, HR Office', m: '2024 – 2025' },
+  { t: 'TÜBİTAK', d: 'Strategic Planning & Management Intern', m: '2023' },
+];
+
+const software = [
+  { t: 'brian', d: 'a self-hosted AI planner that turns notes into tasks', m: 'Private', isNew: true },
+  { t: 'Leo', d: 'a block-based note app with real-time sync', m: 'Tauri', href: 'https://leo-notes.web.app' },
+  { t: 'Prosperity', d: 'a finance dashboard tracking gold and net worth', m: 'PWA', href: 'https://du0ks.github.io/financial_planner' },
+  { t: 'Market engine', d: 'ranking export opportunities from trade data', m: 'XGBoost' },
+];
+
+const education = [
+  { t: 'ČVUT Prague', d: 'M.Sc. Innovation Project Management', m: '2026 – 2028' },
+  { t: 'METU', d: 'B.Sc. Statistics', m: '2026' },
+  { t: 'METU AI Community', d: 'founding and board member', sub: true },
+];
+
+const elsewhere = [
+  { t: 'GitHub', d: 'du0ks', m: 'Code', href: 'https://github.com/du0ks' },
+  { t: 'LinkedIn', d: 'iamonat', m: 'Profile', href: 'https://linkedin.com/in/iamonat' },
+  { t: 'Email', d: 'duhanonat@gmail.com', m: 'Say hi', href: 'mailto:duhanonat@gmail.com' },
+];
+
+const title = 'Duhan Onat Karadayı · Technical Solutions Lead, Statistician';
+const description = 'Duhan Onat Karadayı, Technical Solutions Lead and Statistician in Prague. Statistics, machine learning, full-stack and AI agentic engineering.';
+const canonical = new URL('/', Astro.site).href;
+
+const groups = [
+  { label: 'Work', rows: work },
+  { label: 'Software', rows: software },
+  { label: 'Education', rows: education },
+  { label: 'Elsewhere', rows: elsewhere },
+];
 ---
 
-<Layout title="Duhan Onat Karadayı · Technical Solutions Lead, Statistician">
-  <Hero />
-  <main>
-    <Experience />
-    <Education />
-    <SelectedWork />
-    <Skills />
-    <Contact />
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content={description} />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#fcfcfc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" href="/favicon.ico" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <title>{title}</title>
+  <script is:inline>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <span class="name">Duhan Onat Karadayı</span>
+      <span class="date-wrap" id="dateWrap"><span class="date" id="date">10 December</span></span>
+    </header>
+    <div class="rule" id="rule"></div>
+
+    {groups.map((g) => (
+      <section class="group">
+        <h2>{g.label}</h2>
+        <ul>
+          {g.rows.map((r) => (
+            <li class={`row${r.sub ? ' sub' : ''}`} data-note={r.isNew ? 'new' : undefined}>
+              <span class="t">
+                {r.sub && <i class="branch" aria-hidden="true">└</i>}
+                <span class="tt">
+                  {r.href
+                    ? <a href={r.href} target={r.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer"><b>{r.t},</b> {r.d}</a>
+                    : <><b>{r.t},</b> {r.d}</>}
+                </span>
+              </span>
+              {r.m && <span class="m">{r.m}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <footer class="foot">
+      <span>Prague, CZ · Statistician who ships production systems.</span>
+      <button type="button" id="replay" class="replay">Replay ↺</button>
+    </footer>
   </main>
-  <Footer />
-</Layout>
+
+  <canvas id="doodle" aria-hidden="true"></canvas>
+</body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #fcfcfc;
+    --ink: #171717;
+    --desc: #7a7a7a;
+    --muted: #959595;
+    --line: #e6e6e6;
+    --branch: #cfcfcf;
+    --accent: #a855f7;
+    --doodle-ink: #262626;
+    --dust: 150, 150, 150;
+    --smoke-alpha: 0.75;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0c0e;
+      --ink: #ededed;
+      --desc: #8e8e93;
+      --muted: #68686e;
+      --line: #232326;
+      --branch: #3a3a3f;
+      --accent: #c081ff;
+      --doodle-ink: #e4e4e4;
+      --dust: 120, 120, 126;
+      --smoke-alpha: 0.6;
+      color-scheme: dark;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 24px;
+    letter-spacing: -0.012em;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  ul { list-style: none; }
+  b { font-weight: 500; color: var(--ink); }
+
+  .page {
+    width: min(980px, 100% - 48px);
+    margin: 0 auto;
+    padding: 16vh 0 14vh;
+  }
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 14px;
+  }
+  .name { font-weight: 500; }
+  .date-wrap { display: inline-block; overflow: hidden; vertical-align: bottom; }
+  .date { display: inline-block; color: var(--muted); white-space: nowrap; }
+  .js .date { transform: translateX(105%); }
+
+  .rule { height: 1px; background: var(--line); }
+
+  .group {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    margin-top: 64px;
+  }
+  .group:first-of-type { margin-top: 56px; }
+  .group h2 { font-size: inherit; font-weight: 400; color: var(--muted); }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+    padding: 8px 0;
+  }
+  .row:first-child { padding-top: 0; }
+  .t { color: var(--desc); }
+  .row a { transition: color 0.2s; }
+  .row a:hover { color: var(--ink); }
+  .row a:hover b { text-decoration: underline; text-decoration-color: var(--branch); text-underline-offset: 3px; }
+  .row.sub .t { position: relative; padding-left: 20px; }
+  .branch { position: absolute; left: 2px; top: 0; font-style: normal; color: var(--branch); }
+  .m { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* handwritten note ("New"), created by addNote() in the script */
+  .note-keep { white-space: nowrap; }
+  .note {
+    display: inline-block;
+    margin-left: 0.32em;
+    vertical-align: -3.6px;   /* puts the drawing's baseline on the text baseline */
+    overflow: visible;
+  }
+  .note path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 72px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .replay {
+    font: inherit;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .replay:hover { color: var(--ink); }
+
+  #doodle {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  @media (max-width: 720px) {
+    .page { width: calc(100% - 40px); padding-top: 12vh; }
+    .group { grid-template-columns: 1fr; margin-top: 52px; }
+    .group:first-of-type { margin-top: 44px; }
+    .group h2 {
+      margin-bottom: 14px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    /* meta (dates, tags) moves under the title as a small line instead of fighting for width */
+    .row { flex-direction: column; align-items: stretch; gap: 1px; padding: 9px 0; }
+    .row .m { font-size: 13px; line-height: 20px; }
+    .row.sub { padding: 5px 0; }
+    .row.sub .t { font-size: 13.5px; line-height: 21px; padding-left: 18px; }
+    .row.sub b { font-weight: 500; }
+    .row + .row.sub { padding-top: 2px; }
+    .foot { flex-direction: column; gap: 6px; }
+    .replay { align-self: flex-start; padding: 0; }
+  }
+</style>
+
+<script>
+  // ---------- setup ----------
+  const canvas = document.getElementById('doodle') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+  const rule = document.getElementById('rule')!;
+  const dateWrap = document.getElementById('dateWrap')!;
+  const dateEl = document.getElementById('date')!;
+  // ---------- handwritten note ----------
+  // addNote(row) draws a small handwritten "New" right after the last word of a row
+  // (kept on the same line as that word). Mark a row with data-note and it gets one.
+  // Coordinates: 34 x 18 box, text baseline at y = 14. Slightly uneven on purpose.
+  const NOTE_STROKES = [
+    'M2.3 14.1 C2.1 10.5 2.5 5.7 3.0 2.0 C3.1 1.4 3.4 1.5 3.6 2.1 C5.1 5.7 6.9 9.8 8.5 13.3 C8.8 13.9 9.1 13.7 9.2 13.1 C9.4 9.3 9.8 5.3 10.7 1.1',
+    'M13.5 10.2 C15.4 10.5 17.6 9.8 17.4 8.0 C17.2 6.5 15.0 6.5 14.0 7.7 C12.7 9.2 13.0 12.3 15.1 13.5 C16.5 14.3 18.1 13.4 19.0 12.1 C19.9 10.8 20.4 9.2 20.9 7.5 C21.1 9.9 21.6 12.2 22.6 13.8 C23.4 12.0 24.2 10.0 25.1 8.4 C25.7 10.4 26.4 12.4 27.4 13.7 C28.3 11.5 29.0 9.1 29.4 7.0 C29.6 6.1 30.4 5.8 31.2 6.3',
+  ];
+  const NOTE_SCALE = 0.9;
+  function addNote(row: Element) {
+    const host = row.querySelector('.tt') || row;
+    // find the last word in the row's text and keep it together with the note
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    let last: Text | null = null;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent!.trim()) last = n as Text;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'note');
+    svg.setAttribute('viewBox', '0 0 34 18');
+    svg.setAttribute('width', String(34 * NOTE_SCALE));
+    svg.setAttribute('height', String(18 * NOTE_SCALE));
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'New');
+    const paths = NOTE_STROKES.map((d) => { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); svg.appendChild(p); return p; });
+    const keep = document.createElement('span');
+    keep.className = 'note-keep';
+    if (last) {
+      const txt = last.textContent!;
+      const m = txt.match(/(\S+)(\s*)$/)!;
+      last.textContent = txt.slice(0, m.index);
+      keep.textContent = m[1];
+      last.after(keep);
+    } else host.appendChild(keep);
+    keep.appendChild(svg);
+    const lens = paths.map((p) => p.getTotalLength());
+    const total = lens.reduce((a, b) => a + b, 0);
+    // k in 0..1 = how much is written; returns the pen tip in page coordinates
+    const set = (k: number): V => {
+      let left = k * total, pen: DOMPoint | null = null;
+      paths.forEach((p, i) => {
+        const done = clamp(left, 0, lens[i]);
+        p.style.strokeDasharray = `${lens[i]} ${lens[i]}`;
+        p.style.strokeDashoffset = String(lens[i] - done);
+        if (left > 0 || !pen) pen = p.getPointAtLength(Math.max(0, Math.min(done, lens[i])));
+        left -= lens[i];
+      });
+      const m = svg.getScreenCTM()!;
+      const pt = pen!.matrixTransform(m);
+      return { x: pt.x + scrollX, y: pt.y + scrollY };
+    };
+    return { row, svg, set };
+  }
+  const noteRow = document.querySelector('[data-note]');
+  const note = noteRow ? addNote(noteRow) : null;
+  // Colours come from CSS variables, so the character follows the system light/dark setting.
+  let INK = '#262626', BG = '#fcfcfc', DUST = '150, 150, 150', SMOKE_A = 0.75;
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n: string, d: string) => cs.getPropertyValue(n).trim() || d;
+    INK = v('--doodle-ink', INK); BG = v('--bg', BG); DUST = v('--dust', DUST);
+    SMOKE_A = parseFloat(v('--smoke-alpha', String(SMOKE_A)));
+  }
+  readColors();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  dateEl.textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+
+  let DPR = 1;
+  function sizeCanvas() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = innerWidth * DPR;
+    canvas.height = innerHeight * DPR;
+  }
+
+  // ---------- math ----------
+  type V = { x: number; y: number };
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+  const easeIn = (t: number) => t * t;
+  const lin = (t: number) => t;
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const dv = (deg: number): V => { const r = (deg * Math.PI) / 180; return { x: Math.sin(r), y: Math.cos(r) }; };
+  const add = (a: V, b: V): V => ({ x: a.x + b.x, y: a.y + b.y });
+  const mul = (a: V, s: number): V => ({ x: a.x * s, y: a.y * s });
+  const rand = (a: number, b: number) => a + Math.random() * (b - a);
+  const DEG = Math.PI / 180;
+  const angDiff = (a: number, b: number) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+
+  // ---------- character rig ----------
+  // Angles in degrees: 0 = straight down, 90 = forward, 180 = up, -90 = backward.
+  // lean: torso tilt forward; head: tilt back (looking up); eye: gaze angle (0 forward, + up).
+  type Pose = { lean: number; head: number; eye: number; arms: number[][]; legs: number[][] };
+  const P: Record<string, Pose> = {
+    stand:   { lean: 2,  head: 0,  eye: 0,   arms: [[12, 8], [-10, 6]],    legs: [[5, -2], [-5, 2]] },
+    crouch:  { lean: 28, head: 6,  eye: 0,   arms: [[40, 30], [20, 40]],   legs: [[72, -120], [40, -95]] },
+    hang:    { lean: 0,  head: 10, eye: 30,  arms: [[176, 0], [184, 0]],   legs: [[4, -6], [-3, 4]] },
+    pull:    { lean: 6,  head: 8,  eye: 25,  arms: [[100, 90], [96, 96]],  legs: [[40, -40], [-6, 8]] },
+    push:    { lean: 14, head: 4,  eye: 5,   arms: [[22, -8], [30, -12]],  legs: [[95, -110], [10, 0]] },
+    kneel:   { lean: 22, head: 4,  eye: 0,   arms: [[50, 20], [25, 30]],   legs: [[80, -110], [-20, -100]] },
+    reachEdge: { lean: 48, head: -6, eye: -40, arms: [[70, 40], [60, 50]], legs: [[30, -50], [-12, 6]] },
+    reachEdge2:{ lean: 40, head: -4, eye: -35, arms: [[62, 34], [54, 44]], legs: [[24, -40], [-16, 8]] },
+    tug:     { lean: -20, head: 6, eye: 0,   arms: [[84, 4], [76, 10]],    legs: [[26, -12], [-22, 6]] },
+    nudge:   { lean: 22, head: 0,  eye: -10, arms: [[88, 0], [80, 6]],     legs: [[10, -6], [-24, 8]] },
+    sit:     { lean: -4, head: 0,  eye: 0,   arms: [[40, 40], [26, 54]],   legs: [[86, -82], [78, -70]] },
+    scoot:   { lean: 26, head: -8, eye: -30, arms: [[30, 20], [16, 30]],   legs: [[96, -70], [90, -60]] },
+    fall:    { lean: -4, head: 14, eye: 40,  arms: [[150, 30], [210, -30]], legs: [[24, -40], [-14, 26]] },
+    land:    { lean: 30, head: 0,  eye: -10, arms: [[70, 20], [-40, 30]],  legs: [[76, -130], [30, -100]] },
+    write:   { lean: 58, head: -6, eye: -45, arms: [[78, 18], [30, 30]],   legs: [[82, -140], [26, -96]] },
+    proud:   { lean: -6, head: 8,  eye: -20, arms: [[40, 100], [-40, -100]], legs: [[6, -2], [-6, 2]] },
+    alarm:   { lean: 10, head: 12, eye: -30, arms: [[150, 30], [200, -30]], legs: [[8, -4], [-30, 10]] },
+    fly:     { lean: 0,  head: 16, eye: 50,  arms: [[150, 40], [210, -40]], legs: [[20, -30], [-20, 30]] },
+  };
+  const lerpPose = (a: Pose, b: Pose, t: number): Pose => ({
+    lean: lerp(a.lean, b.lean, t), head: lerp(a.head, b.head, t), eye: lerp(a.eye, b.eye, t),
+    arms: a.arms.map((s, i) => s.map((v, j) => lerp(v, b.arms[i][j], t))),
+    legs: a.legs.map((s, i) => s.map((v, j) => lerp(v, b.legs[i][j], t))),
+  });
+  const clonePose = (p: Pose): Pose => lerpPose(p, p, 0);
+  function walkPose(ph: number): Pose {
+    const s = Math.sin(ph), c = Math.cos(ph);
+    return {
+      lean: 4, head: 0, eye: 0,
+      arms: [[-16 * s, 12], [16 * s, 12]],
+      legs: [[24 * s, -22 * Math.max(0, c)], [-24 * s, -22 * Math.max(0, -c)]],
+    };
+  }
+
+  const K = 1.25; // overall character scale
+  const LEN = { torso: 14, thigh: 9, shin: 9, upper: 7.5, fore: 7, head: 6.2 };
+  function joints(p: Pose) {
+    const hip = { x: 0, y: 0 };
+    const td = dv(180 - p.lean);
+    const back = { x: -Math.cos(p.lean * DEG), y: -Math.sin(p.lean * DEG) }; // toward his back
+    const neck = mul(td, LEN.torso);
+    const shoulder = mul(td, LEN.torso - 2.5);
+    const headC = add(neck, mul(dv(180 - p.lean + p.head), LEN.head + 1.4));
+    const arms = p.arms.map(([a, b]) => { const e = add(shoulder, mul(dv(a), LEN.upper)); return [e, add(e, mul(dv(a + b), LEN.fore))]; });
+    const legs = p.legs.map(([a, b]) => { const k = add(hip, mul(dv(a), LEN.thigh)); return [k, add(k, mul(dv(a + b), LEN.shin))]; });
+    const packC = add(mul(td, 7.5), mul(back, 4.6));
+    return { hip, neck, shoulder, headC, arms, legs, td, back, packC };
+  }
+  type J_ = ReturnType<typeof joints>;
+  type Anchor = 'feet' | 'hands' | 'hip';
+  function anchorPt(J: J_, a: Anchor): V {
+    if (a === 'feet') return { x: 0, y: Math.max(J.legs[0][1].y, J.legs[1][1].y) };
+    if (a === 'hands') return { x: (J.arms[0][1].x + J.arms[1][1].x) / 2, y: Math.min(J.arms[0][1].y, J.arms[1][1].y) };
+    return { x: 0, y: 0 };
+  }
+
+  // ---------- state ----------
+  const S = {
+    x: 0, y: 0, face: 1, anchor: 'feet' as Anchor, rot: 0,
+    pose: clonePose(P.stand), walking: false, walkT0: 0, phase: 0,
+    visible: false, clipY: null as number | null,
+    look: false, dangle: false, dAmt: 0, hop: 0, writing: false,
+    pack: 0, thrust: 0, smolder: 0,
+    hf: 1, eyeA: 0, headAdd: 0, track: false,
+  };
+  type Particle = { x: number; y: number; vx: number; vy: number; age: number; life: number; r0: number; r1: number; kind: 'smoke' | 'dust' };
+  let parts: Particle[] = [];
+  const mouse = { x: -9999, y: -9999 };
+  let boil = 0;
+  let runId = 0;
+  const ABORT = Symbol('abort');
+
+  function curPose(): Pose {
+    if (!S.walking) return S.pose;
+    const k = clamp((performance.now() - S.walkT0) / 160, 0, 1);
+    return k < 1 ? lerpPose(S.pose, walkPose(S.phase), smooth(k)) : walkPose(S.phase);
+  }
+  const rotV = (d: V): V => { const c = Math.cos(S.rot), s = Math.sin(S.rot); return { x: d.x * c - d.y * s, y: d.x * s + d.y * c }; };
+  function toWorld(pt: V, J: J_): V {
+    const A = anchorPt(J, S.anchor);
+    const d = rotV({ x: S.face * (pt.x - A.x) * K, y: (pt.y - A.y) * K });
+    return { x: S.x + d.x, y: S.y + d.y + S.hop };
+  }
+  // Change which body point is pinned to (S.x, S.y) without moving anything on screen.
+  function rebase(a: Anchor) {
+    const J = joints(curPose());
+    const w = toWorld(anchorPt(J, a), J);
+    S.anchor = a; S.x = w.x; S.y = w.y - S.hop;
+  }
+  function hipWorld(): V { const J = joints(curPose()); const w = toWorld(J.hip, J); return { x: w.x, y: w.y - S.hop }; }
+  // Where the hip must be so that `anchor` of `pose` lands on world point w (upright).
+  function hipFor(p: Pose, a: Anchor, w: V): V {
+    const A = anchorPt(joints(p), a);
+    return { x: w.x - S.face * A.x * K, y: w.y - A.y * K };
+  }
+
+  // ---------- tweens ----------
+  function tween(ms: number, fn: (t: number) => void, ease: (t: number) => number = lin): Promise<void> {
+    const my = runId;
+    return new Promise((res, rej) => {
+      const t0 = performance.now();
+      const step = (now: number) => {
+        if (my !== runId) return rej(ABORT);
+        const t = Math.min(1, (now - t0) / ms);
+        fn(ease(t));
+        t < 1 ? requestAnimationFrame(step) : res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  const wait = (ms: number) => tween(ms, () => {});
+  function poseTo(target: Pose, ms: number, ease: (t: number) => number = easeInOut) {
+    const from = clonePose(curPose());
+    S.walking = false;
+    return tween(ms, (t) => { S.pose = lerpPose(from, target, t); }, ease);
+  }
+  // Move the hip to `end` while blending into `target`: one continuous motion, no snapping.
+  async function morph(target: Pose, end: V, ms: number, o: { ex?: (t: number) => number; ey?: (t: number) => number; arc?: number } = {}) {
+    rebase('hip');
+    const from = clonePose(curPose());
+    S.walking = false;
+    const sx = S.x, sy = S.y, ex = o.ex || easeInOut, ey = o.ey || easeInOut, arc = o.arc || 0;
+    await tween(ms, (t) => {
+      S.pose = lerpPose(from, target, easeInOut(t));
+      S.x = lerp(sx, end.x, ex(t));
+      S.y = lerp(sy, end.y, ey(t)) - arc * Math.sin(t * Math.PI);
+    });
+  }
+  async function walkTo(x: number, speed = 38, backward = false) {
+    if (S.anchor !== 'feet') rebase('feet');
+    const x0 = S.x, d = x - x0;
+    if (Math.abs(d) < 1) return;
+    if (!backward) S.face = Math.sign(d);
+    S.walking = true; S.walkT0 = performance.now(); S.phase = 0;
+    const dirSign = backward && Math.sign(d) !== S.face ? -1 : 1;
+    await tween((Math.abs(d) / speed) * 1000, (t) => { S.x = x0 + d * t; S.phase = (dirSign * Math.abs(d * t)) / 6.5; });
+    await poseTo(P.stand, 170);
+  }
+  // Damped pendulum around the hands while hanging.
+  async function swing(ms: number, amp: number) {
+    rebase('hands');
+    const base = clonePose(curPose());
+    await tween(ms, (t) => {
+      const s = (t * ms) / 1000;
+      S.rot = amp * Math.exp(-s * 1.5) * Math.sin(s * 5.2);
+      const lag = (-S.rot / DEG) * 0.7;
+      S.pose = { ...base, lean: base.lean + lag * 0.3, legs: base.legs.map(([a, b], i) => [a + lag + Math.sin(s * 5.2 - 0.8 + i) * 3, b - Math.abs(lag) * 0.6]) };
+    });
+    const r0 = S.rot, p0 = clonePose(S.pose);
+    await tween(220, (t) => { S.rot = r0 * (1 - t); S.pose = lerpPose(p0, base, t); }, easeInOut);
+  }
+
+  // ---------- particles ----------
+  function puff(x: number, y: number, vx: number, vy: number, kind: Particle['kind'], life = rand(0.6, 1.1), r0 = rand(1.5, 3), r1 = rand(6, 11)) {
+    parts.push({ x, y, vx, vy, age: 0, life, r0, r1, kind });
+    if (parts.length > 260) parts.shift();
+  }
+  function dustBurst(x: number, y: number, n = 7) {
+    for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; puff(x + s * rand(2, 6), y - 1, s * rand(25, 70), rand(-30, -8), 'dust', rand(0.4, 0.7), rand(1, 2), rand(4, 7)); }
+  }
+
+  // ---------- page geometry ----------
+  const page = (r: DOMRect) => ({ left: r.left + scrollX, right: r.right + scrollX, top: r.top + scrollY, bottom: r.bottom + scrollY, width: r.width });
+  function textBox(el: Element) {
+    const rects = Array.from(el.getClientRects());
+    const first = page(rects[0]), last = page(rects[rects.length - 1]);
+    return { left: first.left, top: first.top + 4, end: last.right, lastTop: last.top + 4 };
+  }
+  function geo() {
+    const r = page(rule.getBoundingClientRect());
+    const w = page(dateWrap.getBoundingClientRect());
+    const dateW = dateEl.offsetWidth;
+    return {
+      ruleY: r.top, ruleL: r.left, ruleR: r.right,
+      dateR: w.right, dateW, restX: w.right - dateW - 15,
+      newBox: note ? textBox(note.row.querySelector('.tt') || note.row) : null!,
+      mark: note ? page(note.svg.getBoundingClientRect()) : null!,
+    };
+  }
+
+  // ---------- page props ----------
+  const setDate = (px: number) => { dateEl.style.transform = `translateX(${px}px)`; };
+  const setNew = (k: number): V => (note ? note.set(k) : { x: 0, y: 0 });
+
+  // ---------- moves ----------
+  async function climbFromHang(ledgeY: number) {
+    await poseTo(P.pull, 560);
+    await poseTo(P.push, 440);
+    const hip = hipWorld();
+    await morph(P.kneel, hipFor(P.kneel, 'feet', { x: hip.x + S.face * 3, y: ledgeY }), 340, { ey: easeOut });
+    rebase('feet');
+    await poseTo(P.stand, 340);
+  }
+  async function sitAt(ledgeY: number) {
+    await poseTo(P.crouch, 260);
+    const hip = hipWorld();
+    await morph(P.sit, { x: hip.x + S.face * 2, y: ledgeY - 0.5 }, 340);
+    S.dangle = true;
+  }
+  async function lookAround() {
+    S.face = -1; await poseTo({ ...P.stand, eye: 10 }, 260); await wait(520);
+    S.face = 1; await poseTo({ ...P.stand, eye: -5 }, 260); await wait(420);
+    await poseTo({ ...P.stand, head: 10, eye: 30 }, 260); await wait(380);
+    await poseTo(P.stand, 220);
+  }
+  // Fall under gravity until the feet touch surfaceY.
+  async function dropTo(surfaceY: number, vx = 0, rotTo = 0, toX?: number) {
+    rebase('hip');
+    const from = clonePose(curPose());
+    const endY = hipFor(P.fall, 'feet', { x: 0, y: surfaceY }).y;
+    const y0 = S.y, x0 = S.x, r0 = S.rot;
+    const T = Math.sqrt((2 * Math.max(6, endY - y0)) / 1700);
+    if (toX !== undefined) vx = (toX - x0) / T;
+    await tween(T * 1000, (t) => {
+      S.pose = lerpPose(from, P.fall, smooth(clamp((t * T) / 0.22, 0, 1)));
+      S.y = lerp(y0, endY, t * t);
+      S.x = x0 + vx * t * T;
+      S.rot = lerp(r0, rotTo, smooth(t));
+    });
+    S.rot = rotTo;
+    rebase('feet');
+    S.y = surfaceY;
+    dustBurst(S.x, surfaceY);
+    await poseTo(P.land, 190, (t) => 1 - Math.pow(1 - t, 2));
+    await poseTo(P.stand, 340);
+  }
+
+  // ---------- the rocket ride ----------
+  function catmull(p: V[], u: number): V {
+    const n = p.length - 1, f = clamp(u, 0, 0.99999) * n, i = Math.floor(f), t = f - i;
+    const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(n, i + 2)];
+    const c = (a: number, b: number, c_: number, d: number) =>
+      0.5 * (2 * b + (-a + c_) * t + (2 * a - 5 * b + 4 * c_ - d) * t * t + (-a + 3 * b - 3 * c_ + d) * t * t * t);
+    return { x: c(p0.x, p1.x, p2.x, p3.x), y: c(p0.y, p1.y, p2.y, p3.y) };
+  }
+  async function rocketRide(g: ReturnType<typeof geo>) {
+    // the pack pops out with a puff
+    await tween(160, (t) => { S.pack = easeOut(t); });
+    S.thrust = 1;
+    rebase('hip');
+    const s = { x: S.x, y: S.y };
+    const top = Math.min(scrollY + 60, g.ruleY - 70);
+    const L = g.ruleL - 30, R = Math.min(g.ruleR + 30, scrollX + innerWidth - 30);
+    const lx = clamp(g.restX - 90, L + 40, R - 40);
+    const cx = (x: number) => clamp(x, L, R);
+    const pts: V[] = [
+      s,
+      { x: cx(s.x + 40), y: s.y - 110 },
+      { x: cx(s.x - 170), y: top + 120 },
+      { x: cx(s.x - 40), y: top + 10 },
+      { x: cx(s.x + 230), y: top + 80 },
+      { x: cx(lx + 160), y: top + 15 },
+      { x: cx(lx - 40), y: top + 55 },
+      { x: lx, y: top + 25 },
+    ];
+    const ms = 3600;
+    const p0 = clonePose(curPose());
+    let last = { ...s };
+    let spin = 0;
+    await tween(ms, (t) => {
+      const now = performance.now() / 1000;
+      const p = catmull(pts, t);
+      const shake = 1.6 * (1 - t * 0.5);
+      S.x = p.x + Math.sin(now * 53) * shake;
+      S.y = p.y + Math.cos(now * 47) * shake;
+      const vx = p.x - last.x, vy = p.y - last.y;
+      last = p;
+      // body points where it is being shoved, with a full loop in the middle and a wobble
+      if (vx * vx + vy * vy > 0.01) {
+        spin = t > 0.38 && t < 0.58 ? smooth((t - 0.38) / 0.2) * Math.PI * 2 * -S.face : spin;
+        const target = Math.atan2(vx, -vy) + spin + Math.sin(now * 9) * 0.25;
+        S.rot += angDiff(target, S.rot) * 0.2;
+      }
+      const fl = Math.sin(now * 22), fl2 = Math.cos(now * 17);
+      S.pose = lerpPose(p0, {
+        ...P.fly,
+        arms: [[150 + fl * 35, 40 + fl2 * 30], [210 - fl2 * 35, -40 + fl * 30]],
+        legs: [[20 + fl2 * 25, -30 - Math.abs(fl) * 30], [-20 - fl * 25, 30 * fl2]],
+      }, smooth(clamp(t * 8, 0, 1)));
+      // the engine coughs and dies near the end
+      S.thrust = t < 0.82 ? 1 : t < 0.95 ? (Math.sin(t * 160) > 0.1 ? 0.7 : 0) : 0;
+    });
+    S.thrust = 0;
+    for (let i = 0; i < 4; i++) emitExhaust(0.5);
+    await dropTo(g.ruleY, (lx - S.x) * 0.6, 0);
+    // a bit dizzy, the pack still smoking
+    S.smolder = 1;
+    const st = clonePose(curPose());
+    await tween(1100, (t) => { S.pose = { ...st, head: Math.sin(t * 18) * 10 * (1 - t), eye: Math.sin(t * 25) * 40 * (1 - t) }; });
+    await tween(260, (t) => { S.pack = 1 - easeIn(t); });
+    S.smolder = 0;
+  }
+
+  // ---------- the intro ----------
+  async function intro() {
+    const g = geo();
+    setDate(g.dateW + 6);
+    setNew(0);
+    parts = [];
+    Object.assign(S, { visible: true, track: false, dangle: false, dAmt: 0, writing: false, walking: false, face: 1, hop: 0, rot: 0, pack: 0, thrust: 0, smolder: 0 });
+
+    // 1. hands come up from behind the rule, then he hoists himself on top
+    const x0 = g.ruleR - Math.min(90, (g.ruleR - g.ruleL) * 0.1);
+    S.anchor = 'hands'; S.pose = clonePose(P.hang); S.x = x0; S.y = g.ruleY + 34; S.clipY = g.ruleY;
+    await wait(900);
+    await tween(1000, (t) => { S.y = lerp(g.ruleY + 34, g.ruleY + 0.5, t); }, easeOut);
+    await wait(600);
+    await climbFromHang(g.ruleY);
+    S.clipY = null;
+    await lookAround();
+
+    // 2. walk to the right edge, reach over and pull the date out
+    await walkTo(g.ruleR - 4, 30);
+    S.face = 1;
+    await poseTo(P.reachEdge, 380);
+    for (let i = 0; i < 3; i++) { await poseTo(P.reachEdge2, 170); await poseTo(P.reachEdge, 170); }
+    await poseTo(P.tug, 260);
+    // Feet stay on the rule the whole time; the body is placed so the hands sit on the date's edge.
+    rebase('feet'); S.y = g.ruleY;
+    const handsX = (p: Pose) => anchorPt(joints(p), 'hands').x * K;
+    const over = 4; // pulls slightly too far, fixes it afterwards
+    const total = g.dateW + over;
+    const hx0 = S.x + S.face * handsX(S.pose);
+    const hx1 = Math.min(hx0, g.dateR + 1);
+    await tween(180, (t) => { S.x = lerp(hx0, hx1, t) - S.face * handsX(S.pose); }, easeInOut);
+    await tween(3300, (t) => {
+      const k = 6, i = Math.min(k - 1, Math.floor(t * k)), f = t * k - i;
+      const p = (i + easeOut(clamp(f * 1.6, 0, 1))) / k;      // six tugs
+      setDate(g.dateW + 6 - p * (total + 6));
+      const sw = Math.sin(f * Math.PI);
+      S.pose = { ...P.tug, lean: P.tug.lean - sw * 8, legs: [[26 + (i % 2 ? sw * 14 : -sw * 6), -12], [-22 + (i % 2 ? -sw * 6 : sw * 14), 6]] };
+      S.x = Math.min(hx1, g.dateR - p * total + 1) - S.face * handsX(S.pose);
+    });
+    await poseTo(P.stand, 300);
+    await wait(500);
+
+    // 3. nudge the date back into perfect alignment
+    const dateLeft = g.dateR - g.dateW;
+    await walkTo(dateLeft - over - 11, 22);
+    S.face = 1;
+    await poseTo(P.nudge, 260);
+    await tween(260, (t) => setDate(-over * (1 - t)), easeOut);
+    await poseTo(P.stand, 240);
+    await wait(380);
+
+    // 4. sit above the end of the newest project line
+    const writeX = g.mark.left - 13;           // where he will stand to write
+    const sitX = clamp(writeX - 6, g.ruleL + 60, dateLeft - 26);
+    await walkTo(sitX, 34);
+    S.face = 1;
+    await sitAt(g.ruleY);
+    await wait(3000);
+    S.dangle = false;
+    if (!note) { S.track = true; return; } // nothing to annotate: just rest here
+
+    // 5. scoot off, hang under the rule, swing, drop onto the line below
+    await poseTo(P.scoot, 340);
+    const hip = hipWorld();
+    const grip = { x: hip.x + S.face * 5, y: g.ruleY + 1 };
+    await morph(P.hang, hipFor(P.hang, 'hands', grip), 560, { ex: easeOut, ey: easeIn });
+    await swing(1900, 0.32);
+    await wait(250);
+    await dropTo(g.newBox.lastTop, 0, 0, writeX); // lands right where he writes: no shuffling around
+
+    // 6. write "New" next to it
+    S.face = 1;
+    await poseTo(P.write, 360);
+    S.writing = true;
+    const wx0 = S.x;
+    const pen0 = setNew(0);
+    await tween(3400, (t) => { const pen = setNew(t); S.x = wx0 + (pen.x - pen0.x) * 0.9; });
+    S.writing = false;
+    await poseTo(P.stand, 280);
+    await walkTo(S.x - 22, 18, true);
+    await poseTo(P.proud, 320); await wait(800);
+
+    // 7. steps forward to admire it... too far. Teeters on the edge
+    await poseTo(P.stand, 220);
+    await walkTo(g.newBox.end + 3, 30);
+    S.face = 1;
+    await poseTo(P.alarm, 160);
+    rebase('feet');
+    const al = clonePose(P.alarm);
+    await tween(1900, (t) => {
+      const s = (t * 1900) / 1000;
+      const amp = 7 + t * 12;
+      S.rot = Math.sin(s * 7.5) * amp * DEG + t * t * 12 * DEG;
+      const w = s * 900;  // arms windmill
+      S.pose = { ...al, eye: -40 + Math.sin(s * 6) * 20, arms: [[al.arms[0][0] + w, 10], [al.arms[1][0] + w + 160, -10]], legs: [[al.legs[0][0] + t * 30, al.legs[0][1]], [al.legs[1][0] - t * 40, al.legs[1][1]]] };
+    });
+    await tween(260, (t) => { S.rot = lerp(S.rot, 32 * DEG, t); });
+
+    // 8. ...and the rocketpack fires, wildly
+    await rocketRide(g);
+
+    // 9. stroll back next to the date and rest
+    await walkTo(g.restX, 34);
+    S.face = -1;              // sits facing left, looking over the page
+    await sitAt(g.ruleY);
+    S.track = true;           // from now on the eyes follow the cursor
+  }
+
+  function finalState() {
+    runId++;
+    const g = geo();
+    setDate(0); setNew(1);
+    parts = [];
+    Object.assign(S, {
+      visible: true, clipY: null, walking: false, writing: false, hop: 0, rot: 0, pack: 0, thrust: 0, smolder: 0,
+      face: -1, hf: -1, anchor: 'hip', pose: clonePose(P.sit),
+      x: g.restX, y: g.ruleY - 0.5, track: true, dangle: true, dAmt: 1,
+    });
+  }
+
+  function near(r: number) {
+    const J = joints(curPose());
+    const h = toWorld(J.headC, J);
+    return Math.hypot(mouse.x - h.x, mouse.y - h.y) < r;
+  }
+
+  async function play() {
+    runId++;
+    try { await intro(); } catch (e) { if (e !== ABORT) { console.error(e); finalState(); } }
+  }
+
+  // ---------- drawing ----------
+  function jit(i: number) { const s = Math.sin(i * 12.9898 + boil * 78.233) * 43758.5453; return (s - Math.floor(s) - 0.5) * 0.9; }
+
+  let lastJ: J_ | null = null;
+  function nozzle(J: J_) {
+    const local = add(J.packC, mul(J.td, -5.6));
+    const w = toWorld(local, J);
+    const dir = rotV({ x: S.face * -J.td.x, y: -J.td.y }); // exhaust direction
+    return { w, dir };
+  }
+  function emitExhaust(power: number) {
+    if (!lastJ) return;
+    const { w, dir } = nozzle(lastJ);
+    const sp = rand(70, 140) * power;
+    puff(w.x + rand(-1, 1), w.y + rand(-1, 1), dir.x * sp + rand(-18, 18), dir.y * sp + rand(-18, 18), 'smoke');
+  }
+
+  let prevT = 0;
+  function render(now: number) {
+    requestAnimationFrame(render);
+    const dt = Math.min(0.05, (now - (prevT || now)) / 1000);
+    prevT = now;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!S.visible) return;
+    if (!reduced) boil = Math.floor(now / 110);
+    S.dAmt += ((S.dangle ? 1 : 0) - S.dAmt) * Math.min(1, dt * 6);
+
+    let p = curPose();
+    if (S.dAmt > 0.001) {
+      p = clonePose(p);
+      p.legs[0][1] += Math.sin(now / 420) * 16 * S.dAmt;
+      p.legs[1][1] += Math.sin(now / 420 + 2.2) * 14 * S.dAmt;
+    }
+    if (S.writing) {
+      p = clonePose(p);
+      p.arms[0][0] += Math.sin(now / 45) * 7;
+      p.arms[0][1] += Math.cos(now / 60) * 9;
+    }
+    let J = joints(p);
+    // Gaze. During the story the eye follows the pose. Once he has settled (S.track) it follows the
+    // cursor, but like a real eye it only moves within the front of the face (about -45..55 deg).
+    // If the cursor goes behind him the head turns instead: hf eases from 1 (profile right)
+    // through 0 (facing us, two eyes) to -1 (profile left). The body never flips for it.
+    let hfT = S.face;
+    let eT = p.eye + p.head - p.lean * 0.3;
+    let hTarget = 0;
+    if (S.track && mouse.x > -9000) {
+      const h = toWorld(J.headC, J);
+      const dx = mouse.x - h.x, dy = mouse.y - h.y;
+      hfT = Math.abs(dx) > 14 ? Math.sign(dx) : Math.sign(S.hf) || S.face;
+      const a = Math.atan2(-dy, Math.abs(dx)) / DEG;
+      eT = clamp(a, -45, 55);
+      if (hfT === S.face) hTarget = clamp(a * 0.3, -8, 18);
+    }
+    S.hf += (hfT - S.hf) * Math.min(1, dt * (S.track ? 4.5 : 18));
+    S.eyeA += (eT - S.eyeA) * Math.min(1, dt * 10);
+    S.headAdd += (hTarget - S.headAdd) * Math.min(1, dt * 4);
+    if (Math.abs(S.headAdd) > 0.05) { p = { ...p, head: p.head + S.headAdd }; J = joints(p); }
+    lastJ = J;
+
+    // exhaust + particles (page coordinates)
+    if (S.thrust > 0 && Math.random() < 0.9) { emitExhaust(S.thrust); if (Math.random() < 0.5) emitExhaust(S.thrust); }
+    if (S.smolder > 0 && Math.random() < 0.12) { const { w } = nozzle(J); puff(w.x, w.y, rand(-8, 8), rand(-40, -20), 'smoke', rand(0.8, 1.3), 1.5, rand(5, 8)); }
+    for (const q of parts) {
+      q.age += dt;
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      q.vx *= 1 - dt * 2.6; q.vy = q.vy * (1 - dt * 2.6) - (q.kind === 'smoke' ? 22 : -10) * dt;
+    }
+    parts = parts.filter((q) => q.age < q.life);
+
+    ctx.setTransform(DPR, 0, 0, DPR, -scrollX * DPR, -scrollY * DPR);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    for (const q of parts) {
+      const k = q.age / q.life;
+      const r = lerp(q.r0, q.r1, easeOut(k));
+      const a = 1 - k;
+      ctx.beginPath();
+      // wobbly hand-drawn circle
+      for (let i = 0; i <= 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const rr = r * (1 + 0.12 * Math.sin(ang * 3 + q.r1 * 7 + boil));
+        const px = q.x + Math.cos(ang) * rr, py = q.y + Math.sin(ang) * rr;
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.closePath();
+      if (q.kind === 'smoke') {
+        const hot = clamp(1 - k * 3.5, 0, 1);
+        ctx.fillStyle = `rgba(${255}, ${lerp(244, 205, hot) | 0}, ${lerp(196, 110, hot) | 0}, ${SMOKE_A * a})`;
+        ctx.strokeStyle = `rgba(${lerp(205, 222, hot) | 0}, ${lerp(170, 140, hot) | 0}, ${lerp(110, 60, hot) | 0}, ${0.7 * a})`;
+      } else {
+        ctx.globalAlpha = 0.9 * a; ctx.fillStyle = BG; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(0,0,0,0)';
+        ctx.strokeStyle = `rgba(${DUST}, ${0.7 * a})`;
+      }
+      ctx.lineWidth = 1;
+      ctx.fill(); ctx.stroke();
+    }
+
+    ctx.save();
+    if (S.clipY !== null) { ctx.beginPath(); ctx.rect(-1e4, -1e4, 3e4, S.clipY + 1e4); ctx.clip(); }
+
+    let ji = 0;
+    const W = (pt: V): V => { const w = toWorld(pt, J); ji++; return { x: w.x + jit(ji), y: w.y + jit(ji + 50) }; };
+    const seg = (a: V, b: V, width: number, color = INK) => {
+      const mx = (a.x + b.x) / 2 + jit(ji + 99) * 0.8, my = (a.y + b.y) / 2 + jit(ji + 77) * 0.8;
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y); ctx.stroke();
+    };
+
+    // flame
+    if (S.thrust > 0 && S.pack > 0.5) {
+      const { w, dir } = nozzle(J);
+      const len = (9 + Math.random() * 7) * S.thrust;
+      const nx = -dir.y, ny = dir.x;
+      const tip = { x: w.x + dir.x * len, y: w.y + dir.y * len };
+      const flame = (wid: number, l: number, fill: string, stroke?: string) => {
+        const t2 = { x: w.x + dir.x * l, y: w.y + dir.y * l };
+        ctx.beginPath();
+        ctx.moveTo(w.x + nx * wid, w.y + ny * wid);
+        ctx.quadraticCurveTo(w.x + dir.x * l * 0.55 + nx * wid * 1.3, w.y + dir.y * l * 0.55 + ny * wid * 1.3, t2.x, t2.y);
+        ctx.quadraticCurveTo(w.x + dir.x * l * 0.55 - nx * wid * 1.3, w.y + dir.y * l * 0.55 - ny * wid * 1.3, w.x - nx * wid, w.y - ny * wid);
+        ctx.closePath();
+        ctx.fillStyle = fill; ctx.fill();
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+      };
+      flame(3.4, len, '#ffd36b', '#e2a23c');
+      flame(1.7, len * 0.55, '#fff3c6');
+      void tip;
+    }
+
+    const hip = W(J.hip), neck = W(J.neck), sh = W(J.shoulder), head = W(J.headC);
+    const limb = (base: V, pair: V[], foot: boolean) => {
+      const a = W(pair[0]), b = W(pair[1]);
+      seg(base, a, 1.6); seg(a, b, 1.6);
+      if (foot) {
+        const f = rotV({ x: S.face * 2.6, y: 0.3 });
+        seg(b, { x: b.x + f.x, y: b.y + f.y }, 1.9);
+      }
+    };
+    limb(hip, J.legs[1], true);
+    limb(sh, J.arms[1], false);
+    limb(hip, J.legs[0], true);
+
+    // rocketpack on the back
+    if (S.pack > 0.01) {
+      const c = J.packC, u = J.td, b = J.back, s = S.pack;
+      const corner = (du: number, db: number) => W(add(c, add(mul(u, du * s), mul(b, db * s))));
+      const pts = [corner(5, 3.2), corner(5, -2.4), corner(-4.5, -2.4), corner(-4.5, 3.2)];
+      ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath();
+      ctx.fillStyle = BG; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+      const n1 = corner(-4.5, 1.8), n2 = corner(-4.5, -1), n3 = corner(-6.6, -1.8), n4 = corner(-6.6, 2.6);
+      ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n4.x, n4.y); ctx.lineTo(n3.x, n3.y); ctx.lineTo(n2.x, n2.y); ctx.stroke();
+      const st = corner(3, -2.4);
+      seg(st, sh, 1.1);
+    }
+
+    // torso as an outlined capsule so text behind it doesn't show through
+    seg(hip, neck, 9.6); seg(hip, neck, 6.2, BG);
+    limb(sh, J.arms[0], false);
+
+    // head
+    const HR = LEN.head * K;
+    ctx.fillStyle = BG; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(head.x, head.y, HR + jit(7) * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // curly hair: a soft round mop. Small circles around the crown, filled as one shape,
+    // then only their outer edges are inked, so the outline reads as curls.
+    const L_ = (p.lean - p.head) * DEG;
+    const hs = Math.sign(S.hf) || 1, af = Math.abs(S.hf);
+    const up = rotV({ x: S.face * Math.sin(L_), y: -Math.cos(L_) });
+    const fwd = rotV({ x: hs * Math.cos(L_), y: S.face * hs * Math.sin(L_) });
+    const h0 = lerp(-75, -58, af), h1 = lerp(75, 92, af); // symmetric when facing us
+    const along = (deg: number, dist: number) => {
+      const th = deg * DEG;
+      return { x: head.x + (up.x * Math.cos(th) - fwd.x * Math.sin(th)) * dist, y: head.y + (up.y * Math.cos(th) - fwd.y * Math.sin(th)) * dist };
+    };
+    const curls: { c: V; r: number; out: number }[] = [];
+    const N = 8;
+    for (let i = 0; i < N; i++) {
+      const deg = h0 + ((h1 - h0) * i) / (N - 1);                // forehead -> crown -> back
+      const edge = 1 - Math.pow(Math.abs(deg - (h0 + h1) / 2) / 75, 4) * 0.3; // a little smaller at the ends
+      const c = along(deg, HR * 0.97);
+      curls.push({ c, r: (3.05 + 0.3 * Math.sin(i * 2.1)) * edge + jit(200 + i) * 0.15, out: Math.atan2(c.y - head.y, c.x - head.x) });
+    }
+    ctx.fillStyle = BG;
+    ctx.beginPath();
+    for (const q of curls) { ctx.moveTo(q.c.x + q.r, q.c.y); ctx.arc(q.c.x, q.c.y, q.r, 0, Math.PI * 2); }
+    ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+    curls.forEach((q, i) => {
+      const span = i === 0 || i === N - 1 ? 2.4 : 1.55;           // the two ends curl in a bit more
+      ctx.beginPath(); ctx.arc(q.c.x, q.c.y, q.r, q.out - span, q.out + span); ctx.stroke();
+    });
+    // eyes: one in profile, two when the head is turned towards us
+    const ea = S.eyeA * DEG;
+    const fx = Math.cos(ea) * 3.9 * S.hf, fy = -Math.sin(ea) * 3.6;
+    const front = 1 - af;
+    const xs = front > 0.45 ? [fx - 2.3 * front, fx + 2.3 * front] : [fx];
+    ctx.fillStyle = INK;
+    const blink = now % 4300 < 130;
+    for (const x of xs) {
+      const e = rotV({ x, y: fy });
+      const ex = head.x + e.x, ey = head.y + e.y;
+      if (blink) ctx.fillRect(ex - 1.3, ey - 0.4, 2.6, 0.9);
+      else { ctx.beginPath(); ctx.arc(ex, ey, 1.2, 0, Math.PI * 2); ctx.fill(); }
+    }
+
+    ctx.restore();
+  }
+
+  // ---------- events ----------
+  addEventListener('pointermove', (ev) => { mouse.x = ev.pageX; mouse.y = ev.pageY; }, { passive: true });
+  document.documentElement.addEventListener('mouseleave', () => { mouse.x = mouse.y = -9999; });
+  addEventListener('click', (ev) => {
+    if (!S.visible) return;
+    const J = joints(curPose());
+    const h = toWorld(J.headC, J), c = toWorld(J.hip, J);
+    if (Math.hypot(ev.pageX - h.x, ev.pageY - h.y) < 16 || Math.hypot(ev.pageX - c.x, ev.pageY - c.y) < 18) {
+      const my = runId;
+      const t0 = performance.now();
+      const hopStep = (now: number) => {
+        const t = (now - t0) / 380;
+        S.hop = t < 1 ? -Math.sin(t * Math.PI) * 12 : 0;
+        if (t < 1 && my === runId) requestAnimationFrame(hopStep); else S.hop = 0;
+      };
+      requestAnimationFrame(hopStep);
+    }
+  });
+  let rt = 0;
+  let lastW = innerWidth;
+  addEventListener('resize', () => {
+    sizeCanvas();
+    if (innerWidth === lastW) return; // mobile URL bar show/hide: keep playing
+    lastW = innerWidth;
+    clearTimeout(rt);
+    rt = window.setTimeout(finalState, 120);
+  });
+  document.getElementById('replay')!.addEventListener('click', () => { scrollTo({ top: 0, behavior: 'smooth' }); play(); });
+
+  sizeCanvas();
+  requestAnimationFrame(render);
+  document.fonts.ready.then(() => (reduced ? finalState() : play()));
+</script>
