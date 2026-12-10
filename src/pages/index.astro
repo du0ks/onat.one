@@ -152,7 +152,8 @@ const groups = [
   .page {
     width: min(980px, 100% - 48px);
     margin: 0 auto;
-    padding: 16vh 0 14vh;
+    padding: 150px 0 120px;
+    padding: clamp(96px, 16svh, 180px) 0 14svh;
   }
 
   .top {
@@ -226,17 +227,18 @@ const groups = [
   }
   .replay:hover { color: var(--ink); }
 
+  /* Part of the page (not fixed to the screen): it scrolls together with the text,
+     so the character never lags behind or shakes while scrolling on phones. */
   #doodle {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
+    position: absolute;
+    top: 0;
+    left: 0;
     pointer-events: none;
     z-index: 10;
   }
 
   @media (max-width: 720px) {
-    .page { width: calc(100% - 40px); padding-top: 12vh; }
+    .page { width: calc(100% - 40px); padding-top: clamp(72px, 12svh, 120px); }
     .group { grid-template-columns: 1fr; margin-top: 52px; }
     .group:first-of-type { margin-top: 44px; }
     .group h2 {
@@ -333,10 +335,21 @@ const groups = [
   dateEl.textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
   let DPR = 1;
+  // Covers the page from the top down to a little below the annotated row: everything he does
+  // happens in that band. Only resized when the page width changes.
+  let CW = 0, CH = 0;
   function sizeCanvas() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = innerWidth * DPR;
-    canvas.height = innerHeight * DPR;
+    const ruleBottom = rule.getBoundingClientRect().bottom + scrollY;
+    const noteBottom = noteRow ? noteRow.getBoundingClientRect().bottom + scrollY : ruleBottom;
+    const w = document.documentElement.clientWidth;
+    const h = Math.ceil(Math.max(ruleBottom + 160, noteBottom + 200));
+    if (w === CW && h === CH) return;
+    CW = w; CH = h;
+    canvas.width = Math.round(w * DPR);
+    canvas.height = Math.round(h * DPR);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
   }
 
   // ---------- math ----------
@@ -601,8 +614,8 @@ const groups = [
     S.thrust = 1;
     rebase('hip');
     const s = { x: S.x, y: S.y };
-    const top = Math.min(scrollY + 60, g.ruleY - 70);
-    const L = g.ruleL - 30, R = Math.min(g.ruleR + 30, scrollX + innerWidth - 30);
+    const top = Math.max(18, g.ruleY - 125);
+    const L = Math.max(14, g.ruleL - 30), R = Math.min(g.ruleR + 30, CW - 14);
     const lx = clamp(g.restX - 90, L + 40, R - 40);
     const cx = (x: number) => clamp(x, L, R);
     const pts: V[] = [
@@ -786,7 +799,8 @@ const groups = [
   }
 
   // ---------- drawing ----------
-  function jit(i: number) { const s = Math.sin(i * 12.9898 + boil * 78.233) * 43758.5453; return (s - Math.floor(s) - 0.5) * 0.9; }
+  let boilAmp = 0.9; // hand-drawn wobble; calmer once he is resting
+  function jit(i: number) { const s = Math.sin(i * 12.9898 + boil * 78.233) * 43758.5453; return (s - Math.floor(s) - 0.5) * boilAmp; }
 
   let lastJ: J_ | null = null;
   function nozzle(J: J_) {
@@ -810,7 +824,8 @@ const groups = [
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!S.visible) return;
-    if (!reduced) boil = Math.floor(now / 110);
+    if (!reduced) boil = Math.floor(now / (S.track ? 520 : 110));
+    boilAmp = S.track ? 0.4 : 0.9;
     S.dAmt += ((S.dangle ? 1 : 0) - S.dAmt) * Math.min(1, dt * 6);
 
     let p = curPose();
@@ -856,7 +871,7 @@ const groups = [
     }
     parts = parts.filter((q) => q.age < q.life);
 
-    ctx.setTransform(DPR, 0, 0, DPR, -scrollX * DPR, -scrollY * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
     for (const q of parts) {
@@ -1018,15 +1033,14 @@ const groups = [
   let rt = 0;
   let lastW = innerWidth;
   addEventListener('resize', () => {
-    sizeCanvas();
-    if (innerWidth === lastW) return; // mobile URL bar show/hide: keep playing
+    if (innerWidth === lastW) return; // mobile URL bar show/hide: nothing on the page moved
     lastW = innerWidth;
+    sizeCanvas();
     clearTimeout(rt);
     rt = window.setTimeout(finalState, 120);
   });
   document.getElementById('replay')!.addEventListener('click', () => { scrollTo({ top: 0, behavior: 'smooth' }); play(); });
 
-  sizeCanvas();
   requestAnimationFrame(render);
-  document.fonts.ready.then(() => (reduced ? finalState() : play()));
+  document.fonts.ready.then(() => { sizeCanvas(); reduced ? finalState() : play(); });
 </script>
